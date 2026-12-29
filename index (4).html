@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PipCraft — Position Size & Risk Calculator</title>
+  <meta name="description" content="Instant mobile position size, pip value, and risk calculator for forex, gold, and indices." />
+  <style>
+    :root {
+      --bg: #070b12;
+      --surface: rgba(17, 25, 40, 0.88);
+      --surface-2: #0f1726;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #34d399;
+      --line: rgba(148, 163, 184, 0.16);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 420px at 15% -5%, rgba(56, 189, 248, 0.18), transparent 60%),
+        radial-gradient(700px 380px at 90% 5%, rgba(52, 211, 153, 0.11), transparent 55%),
+        var(--bg);
+      min-height: 100vh;
+      padding: 22px 14px 64px;
+    }
+
+    .app {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-size: 1.15rem;
+    }
+
+    .mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--accent), var(--ok));
+      color: #05101a;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .pill {
+      font-size: 0.75rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 5px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.55rem, 4.2vw, 2.25rem);
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+    }
+
+    .hero p {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .panel {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip.active, .chip:hover {
+      color: var(--text);
+      border-color: rgba(56, 189, 248, 0.5);
+      background: var(--accent-soft);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 600px) {
+      .metrics { grid-template-columns: 1fr; }
+    }
+
+    .metric {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .metric span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .metric strong {
+      font-size: 1.5rem;
+      color: var(--ok);
+      letter-spacing: -0.02em;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), #60a5fa);
+      color: #06101a;
+    }
+
+    .btn.ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--line);
+      font-weight: 600;
+    }
+
+    .toast {
+      font-size: 0.86rem;
+      color: var(--ok);
+    }
+
+    .sponsor-wrap {
+      margin-top: 18px;
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+    }
+
+    .sponsor-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .disclaimer {
+      margin-top: 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark">P</span>
+        <span>PipCraft</span>
+      </div>
+      <span class="pill">Instant Risk Sizing</span>
+    </header>
+
+    <section class="hero">
+      <h1>Position Size Calculator</h1>
+      <p>Dial in exact lot size and dollar risk before your entry.</p>
+    </section>
+
+    <section class="panel">
+      <div class="presets" aria-label="Quick risk presets">
+        <button class="chip active" type="button" data-risk="1">0.5%–1% Safe</button>
+        <button class="chip" type="button" data-risk="0.5">0.5% Prop</button>
+        <button class="chip" type="button" data-risk="2">2% Aggressive</button>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label for="balance">Account Balance (USD)</label>
+          <input id="balance" type="number" min="1" step="any" value="1000" />
+        </div>
+        <div>
+          <label for="riskPct">Risk per Trade (%)</label>
+          <input id="riskPct" type="number" min="0.1" max="50" step="0.1" value="1" />
+        </div>
+        <div>
+          <label for="stopPips">Stop Loss (Pips / Points)</label>
+          <input id="stopPips" type="number" min="0.1" step="any" value="20" />
+        </div>
+        <div>
+          <label for="market">Instrument Preset</label>
+          <select id="market">
+            <option value="10" selected>EUR/USD · GBP/USD · AUD/USD (~$10/pip)</option>
+            <option value="10">Gold XAU/USD (est. $10/lot/10 pts)</option>
+            <option value="7">JPY Crosses (est. $7/pip)</option>
+            <option value="1">Nasdaq / Index CFD (est. $1/pt)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <span>Max Risk</span>
+          <strong id="riskUsd">$10.00</strong>
+        </div>
+        <div class="metric">
+          <span>Suggested Lots</span>
+          <strong id="lots">0.05</strong>
+        </div>
+        <div class="metric">
+          <span>Pip / Point Value</span>
+          <strong id="pipVal">$2.00</strong>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="copyBtn" type="button">Copy Trade Plan</button>
+        <button class="btn ghost" id="resetBtn" type="button">Reset</button>
+        <span class="toast" id="toast"></span>
+      </div>
+
+      <div class="sponsor-wrap">
+        <div class="sponsor-label">Sponsored</div>
+        <div id="ad-footer-unit"></div>
+      </div>
+    </section>
+
+    <p class="disclaimer">
+      Educational sizing estimate only. Confirm contract specs, spread, and margin in your broker terminal.
+    </p>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const fields = ["balance", "riskPct", "stopPips", "market"].map($);
+
+    function calc() {
+      const balance = Math.max(0, parseFloat($("balance").value) || 0);
+      const riskPct = Math.max(0, parseFloat($("riskPct").value) || 0);
+      const stop = Math.max(0.01, parseFloat($("stopPips").value) || 0.01);
+      const pipRate = Math.max(0.01, parseFloat($("market").value) || 10);
+
+      const riskUsd = (balance * riskPct) / 100;
+      const lots = riskUsd / (stop * pipRate);
+      const pipVal = lots * pipRate;
+
+      $("riskUsd").textContent = `$${riskUsd.toFixed(2)}`;
+      $("lots").textContent = lots.toFixed(2);
+      $("pipVal").textContent = `$${pipVal.toFixed(2)}`;
+    }
+
+    fields.forEach((el) => el.addEventListener("input", calc));
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        $("riskPct").value = chip.dataset.risk;
+        calc();
+      });
+    });
+
+    $("copyBtn").addEventListener("click", async () => {
+      const summary = `PipCraft: Risk ${$("riskUsd").textContent} (${$("riskPct").value}%) | SL ${$("stopPips").value} | Size ${$("lots").textContent} lots`;
+      try {
+        await navigator.clipboard.writeText(summary);
+        $("toast").textContent = "Copied";
+      } catch {
+        $("toast").textContent = summary;
+      }
+      setTimeout(() => ($("toast").textContent = ""), 2200);
+    });
+
+    $("resetBtn").addEventListener("click", () => {
+      $("balance").value = 1000;
+      $("riskPct").value = 1;
+      $("stopPips").value = 20;
+      $("market").value = "10";
+      document.querySelectorAll(".chip").forEach((c, i) => c.classList.toggle("active", i === 0));
+      calc();
+    });
+
+    calc();
+  </script>
+</body>
+</html>
